@@ -1,4 +1,4 @@
-```jsonc
+
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "hajilong",
@@ -10,4 +10,3 @@
     "directory": "./"
   }
 }
-```
