@@ -299,13 +299,13 @@ input[type=text]{width:80%;max-width:280px;padding:12px;font-size:18px;backgroun
    ===================================================================== */
 (function(){
 'use strict';
-window.__HJL_GAME_VERSION='v638';
+window.__HJL_GAME_VERSION='v639';
 /* ⚙️ 默认联机/云存档服务器：本地打开文件时用它（填 ws://你的地址:端口，不填则只能靠网页托管自动推导） */
 var HJL_DEFAULT_SERVER='';
 /* v515+v638：读取 config.json；显示服务器状态；若旧连接抢先占用，则按配置改连正确服务器 */
 window.__hjServerState='boot';
 window.__hjSetServerState=function(mode,txt){
-  window.__hjServerState=mode;
+  window.__hjServerState=mode;window.__hjServerText=txt;
   try{
     var el=document.getElementById('hj-server-state');
     if(el){
@@ -4198,6 +4198,9 @@ function stepFX(nx,ny,dx,dy,t){S.px=nx;S.py=ny;S.lastMove=Date.now();  if(dx!==0
 var CMV={iv:0,k:{},lastT:0};
 function cmvTurn(dir){ // dir=+1右转90° / -1左转90°（对齐3D模块facing3d）
   if(typeof S==='undefined'||!S)return;
+  var _now=Date.now();
+  if(CMV.lastTurnAt&&_now-CMV.lastTurnAt<250)return;
+  CMV.lastTurnAt=_now;
   S.facing3d=((((S.facing3d||0)+dir)%4)+4)%4;
   S.selX=-1;
   try{render();}catch(e){}
@@ -13030,6 +13033,7 @@ window.gjCourt=function(){
       w.className=w.className==='on'?'':'on';
       if(w.className==='on'){
         wprofile();wrender();
+        try{if(window.__hjSetServerState)window.__hjSetServerState(window.__hjServerState||'boot',window.__hjServerText||'正在检查服务器…');}catch(e){}
         try{
           if(window.MP&&MP.ws&&MP.ws.readyState===1){window.mpSend({type:'wall-list'});waiSay('已向服务器请求全服留言…',true);}
           else waiSay('当前是本机模式；服务器连上后会自动同步。',false);
@@ -13060,6 +13064,7 @@ window.gjCourt=function(){
       }catch(e){waiSay('🛡️ 小种子 AI：过审，已存本机。',true);}
     };
     setInterval(function(){var w=document.getElementById('gj-wall');if(w&&w.className==='on')wprofile();},1000);
+    if(/[?&]lobby=1/.test(location.search))setTimeout(function(){try{if(bw)bw.click();}catch(e){}},1200);
   }catch(e){}
 })();
 
@@ -13119,19 +13124,26 @@ window.gjCourt=function(){
     document.getElementById('gj-login').onclick=function(){doAct('/api/login');};
     document.getElementById('gj-reg').onclick=function(){doAct('/api/reg');};
   }
+  var __booted=false,__bootTries=0;
   function boot(){
     try{
       var c=cfg();
       API=c.api||null;
       try{if(!API&&c.ws)API=String(c.ws).replace(/^wss:/,'https:').replace(/^ws:/,'http:');}catch(e){}
       if(!API)return;
+      if(__booted)return;
+      __booted=true;
       if(TOKEN){cloudDown(function(){cloudUp();});}
       else{loginUI();}
       setInterval(cloudUp,60000);
       window.addEventListener('pagehide',cloudUp);
     }catch(e){}
   }
-  try{setTimeout(boot,2500);}catch(e){}
+  function bootRetry(){
+    try{boot();}catch(e){}
+    if(!API&&__bootTries<15){__bootTries++;setTimeout(bootRetry,1000);}
+  }
+  try{setTimeout(bootRetry,1200);}catch(e){}
 })();
 
   /* 南面警局（v519）：原生2×2小屋钉在地上，无镜头无贴图 */
@@ -19510,7 +19522,7 @@ void main() {
 })();
 </script>
 <script>
-/* ===== v638 私聊中心：可点昵称 + 官方禁言 + 会话列表 + 线程窗口 ===== */
+/* ===== v639 私聊中心：可点昵称 + 官方禁言 + 会话列表 + 线程窗口 ===== */
 (function(){
 if(typeof document==='undefined')return;
 function $(id){return document.getElementById(id);}
