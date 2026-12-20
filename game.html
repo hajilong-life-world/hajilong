@@ -120,6 +120,7 @@ input[type=text]{width:80%;max-width:280px;padding:12px;font-size:18px;backgroun
 #gj-wall #wai{min-height:16px;font-size:11.5px;margin-top:5px}
 #gj-wall .m{background:#12140f;border:1px solid #2c2a22;border-radius:10px;padding:8px 10px;margin-top:8px}
 #gj-wall .m b{color:#8ec3f0;font-size:12.5px}
+#gj-wall .m b.cn{cursor:pointer;border-bottom:1px dotted #8ec3f0}
 #gj-wall .m span{display:block;color:#b9b09a;font-size:13px;margin:3px 0;line-height:1.7;user-select:text;-webkit-user-select:text}
 #gj-wall .m i{color:#5c6650;font-size:10px;font-style:normal}
 </style>
@@ -299,7 +300,7 @@ input[type=text]{width:80%;max-width:280px;padding:12px;font-size:18px;backgroun
    ===================================================================== */
 (function(){
 'use strict';
-window.__HJL_GAME_VERSION='v639';
+window.__HJL_GAME_VERSION='v640';
 /* ⚙️ 默认联机/云存档服务器：本地打开文件时用它（填 ws://你的地址:端口，不填则只能靠网页托管自动推导） */
 var HJL_DEFAULT_SERVER='';
 /* v515+v638：读取 config.json；显示服务器状态；若旧连接抢先占用，则按配置改连正确服务器 */
@@ -8841,6 +8842,14 @@ function mpInit(){
     try{
       var ws=new WebSocket(url);
       MP.ws=ws;
+      setTimeout(function(){
+        try{
+          if(MP.ws===ws&&ws.readyState===0){
+            window.__hjSetServerState('timeout','连接服务器超时：natapp 未 online，或 config.json 地址不一致');
+            try{ws.close();}catch(e){}
+          }
+        }catch(e){}
+      },15000);
       try{if(MP._pingT)clearInterval(MP._pingT);}catch(e){}
       MP._pingT=setInterval(function(){
         try{if(ws.readyState===1)ws.send(JSON.stringify({type:'ping'}));}catch(e){}
@@ -8870,8 +8879,10 @@ function mpInit(){
         if(!MP.gotMsg){MP.gotMsg=true;log('✓ 收到服务器第一条消息——链路正常。','gold');}
         try{mpRecv({data:JSON.parse(ev.data)});}catch(e){}
       };
-      ws.onerror=function(){log('⚠ WebSocket出错。检查地址、端口、ws/wss。','bad');};
-      ws.onerror=function(){};
+      ws.onerror=function(){
+        window.__hjSetServerState('error','WebSocket 连接失败：检查 natapp 是否 online、地址是否一致、Node 是否监听 8080');
+        log('⚠ WebSocket出错。检查地址、端口、ws/wss。','bad');
+      };
       ws.onclose=function(){
         MP.on=false;MP.ws=null;MP.connecting=false;
         if(ever){window.__hjSetServerState('reconnect','服务器断开，5秒后重连…');log('与服务器断开，5秒后重连…','bad');setTimeout(mpInit,5000);}
@@ -13007,7 +13018,8 @@ window.gjCourt=function(){
     if(!all.length){el.innerHTML='<div style="color:#5c6650;padding:26px 10px;text-align:center;font-size:13px">还没有留言。第一句由你写。</div>';return;}
     for(var i=all.length-1;i>=0;i--){var m=all[i];
       var d=document.createElement('div');d.className='m';
-      d.innerHTML='<b>'+wesc(m.n)+'</b><span>'+wesc(m.t)+'</span><i>'+wesc(m.d||'')+(m.ts?'':' · 本机')+'</i>';
+      var tag=m.official?'【官网】':'';
+      d.innerHTML='<b class="cn" data-by="'+wesc(m.by||m.n||'')+'" data-nick="'+wesc(m.n||'')+'" data-official="'+(m.official?1:0)+'">'+tag+wesc(m.n)+'</b><span>'+wesc(m.t)+'</span><i>'+wesc(m.d||'')+(m.ts?'':' · 本机')+'</i>';
       el.appendChild(d);
     }
   }
@@ -13047,6 +13059,13 @@ window.gjCourt=function(){
       try{if(window.openConvs){window.openConvs();return;}}catch(e){}
       waiSay('私聊中心还没加载，或服务器身份未绑定。',false);
     };
+    var wlist=document.getElementById('wlist');
+    if(wlist)wlist.onclick=function(e){
+      var t=e&&e.target;
+      if(!t||!t.classList||!t.classList.contains('cn'))return;
+      var by=t.getAttribute('data-by')||'',nick=t.getAttribute('data-nick')||by||'?';
+      try{if(window.__hjOpenUser)window.__hjOpenUser(by,nick);else waiSay('先连上服务器，才能打开私聊。',false);}catch(err){waiSay('打开私聊失败。',false);}
+    };
     var ws=document.getElementById('wsend');
     if(ws)ws.onclick=function(){
       var nm=(document.getElementById('wnm').value||'').trim(),tx=(document.getElementById('wtx').value||'').trim();
@@ -13054,12 +13073,13 @@ window.gjCourt=function(){
       var hit=waudit(tx)||waudit(nm);
       if(hit){waiSay('🛡️ 小种子 AI：检测到「'+hit+'」——这句发不出去。',false);return;}
       var l=wload(),item={n:nm,t:tx,ts:Date.now(),d:fmt(Date.now())};
+      try{var _me=(window.MP&&MP.me)||null;if(_me&&_me.by){item.by=_me.by;item.official=!!_me.official;if(_me.nick)item.n=_me.nick;}}catch(e){}
       l.push(item);
       if(l.length>200)l=l.slice(-200);
       wsave(l);wrender();
       document.getElementById('wtx').value='';
       try{
-        if(window.MP&&MP.ws&&MP.ws.readyState===1){window.mpSend({type:'wall-post',name:nm,text:tx,ts:item.ts});waiSay('🛡️ 过审；正在同步服务器…',true);}
+        if(window.MP&&MP.ws&&MP.ws.readyState===1){window.mpSend({type:'wall-post',name:item.n,text:tx,ts:item.ts,by:item.by||'',official:item.official?1:0});waiSay('🛡️ 过审；正在同步服务器…',true);}
         else waiSay('🛡️ 小种子 AI：过审，已先存本机；服务器在线后自动同步。',true);
       }catch(e){waiSay('🛡️ 小种子 AI：过审，已存本机。',true);}
     };
@@ -13116,7 +13136,7 @@ window.gjCourt=function(){
         .then(function(d){
           if(d.err){msg.textContent=d.err;msg.style.color='#c05a4a';return;}
           if(d.token){TOKEN=d.token;try{localStorage.setItem('hjl_token',TOKEN);}catch(e){} try{if(d.dead)localStorage.setItem('hjl_deadAt',d.dead);}catch(e){}
-            ov.remove();try{say('☁️ 已登录 '+phone.value.trim()+'，云存档接管。');}catch(e){}
+            ov.remove();try{window.mpBind();}catch(e){}try{say('☁️ 已登录 '+phone.value.trim()+'，云存档接管。');}catch(e){}
             cloudUp();
           }
         }).catch(function(){msg.textContent='连不上服务器（检查 config.json 的 api 和隧道）';msg.style.color='#c05a4a';});
@@ -19522,7 +19542,7 @@ void main() {
 })();
 </script>
 <script>
-/* ===== v639 私聊中心：可点昵称 + 官方禁言 + 会话列表 + 线程窗口 ===== */
+/* ===== v640 私聊中心：评论点名 + 官方禁言24小时 ===== */
 (function(){
 if(typeof document==='undefined')return;
 function $(id){return document.getElementById(id);}
@@ -19598,6 +19618,7 @@ function openSheet(by,nick){
   btn('取消',function(){sheet=null;},'#222');
   sheet.appendChild(row);
 }
+window.__hjOpenUser=function(by,nick){openSheet(by||nick||'?',nick||by||'?');};
 function mkPanel(id){
   var p=$(id);if(p)p.remove();
   p=document.createElement('div');p.id=id;
