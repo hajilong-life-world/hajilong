@@ -1,11 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "hajilong",
-  "compatibility_date": "2026-12-16",
-  "observability": {
-    "enabled": true
-  },
-  "assets": {
-    "directory": "./"
-  }
+  "main": "worker.js",
+  "compatibility_date": "2026-12-20",
+  "observability": { "enabled": true },
+  "assets": { "directory": "./", "binding": "ASSETS" },
+  "vars": { "NATAPP_ORIGIN": "http://v29b667c.natappfree.cc" }
 }
