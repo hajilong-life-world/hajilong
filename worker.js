@@ -1,4 +1,4 @@
-const DEFAULT_ORIGIN = '//nadfb8b4.natappfree.cc';
+const DEFAULT_ORIGIN = 'http://nadfb8b4.natappfree.cc';
 
 export default {
   async fetch(request, env) {
@@ -7,7 +7,7 @@ export default {
 
     if (!isServerPath) return env.ASSETS.fetch(request);
 
-    const origin = String(env.NATAPP_ORIGIN || DEFAULT_ORIGIN).replace(/\/+$/, '');
+    const origin = String(env.NATAPP_ORIGIN || DEFAULT_ORIGIN).trim().replace(/\/+$/, '');
     let path = url.pathname.slice('/server'.length);
     if (!path) path = '/';
     const target = origin + path + url.search;
