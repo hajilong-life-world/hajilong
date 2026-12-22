@@ -1,5 +1,5 @@
 {
-  "ws": "wss://hajilong.com",
+  "ws": "wss://hajilong.com/server",
   "api": "https://hajilong.com/server",
   "wenku": "哈基龙文库.json"
 }
