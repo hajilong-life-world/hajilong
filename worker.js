@@ -8,6 +8,28 @@ export default {
     if (!isServerPath) return env.ASSETS.fetch(request);
 
     const origin = String(env.NATAPP_ORIGIN || DEFAULT_ORIGIN).trim().replace(/\/+$/, '');
+
+    // ===== 体检探针：浏览器开 https://hajilong.com/server/wstest 直接看结果 =====
+    if (url.pathname === '/server/wstest') {
+      let msg = '';
+      // 1) HTTP 到我家通不通
+      try {
+        const r = await fetch(origin + '/api/wall', { redirect: 'manual' });
+        msg += 'HTTP测试: 状态' + r.status + (r.status === 200 ? ' (通)' : ' (异常)') + '\n';
+      } catch (e) {
+        msg += 'HTTP测试: 异常 ' + (e && e.message) + '\n';
+      }
+      // 2) 外拨 WebSocket 握手能不能成
+      try {
+        const r = await fetch(origin + '/', { headers: { 'Upgrade': 'websocket' } });
+        msg += 'WS握手测试: 状态' + r.status + ' webSocket=' + (r.webSocket ? '有' : '无');
+        if (r.status === 101 && r.webSocket) { try { r.webSocket.close(); } catch (_) {} }
+      } catch (e) {
+        msg += 'WS握手测试: 异常 ' + (e && e.message);
+      }
+      return new Response(msg, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    }
+
     let path = url.pathname.slice('/server'.length);
     if (!path) path = '/';
     const target = origin + path + url.search;
@@ -15,13 +37,11 @@ export default {
 
     if (upgrade === 'websocket') {
       try {
-        // 关键改动1：不再手动塞 Connection 头，让 Workers 运行时自己处理握手
         const wsHeaders = new Headers();
         wsHeaders.set('Upgrade', 'websocket');
         const sub = request.headers.get('Sec-WebSocket-Protocol');
         if (sub) wsHeaders.set('Sec-WebSocket-Protocol', sub);
 
-        // 关键改动2：先 accept 远端，再做配对转发
         const upstream = await fetch(target, { headers: wsHeaders });
 
         if (upstream.status !== 101 || !upstream.webSocket) {
