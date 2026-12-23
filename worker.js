@@ -1,4 +1,4 @@
-const DEFAULT_ORIGIN = 'http://nadfb8b4.natappfree.cc';
+const DEFAULT_ORIGIN = 'http://j8e9fb26.natappfree.cc';
 
 export default {
   async fetch(request, env) {
