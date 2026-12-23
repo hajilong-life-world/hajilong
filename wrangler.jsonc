@@ -5,5 +5,5 @@
   "compatibility_date": "2026-12-20",
   "observability": { "enabled": true },
   "assets": { "directory": "./", "binding": "ASSETS" },
-  "vars": { "NATAPP_ORIGIN": "https://hajilong.com/server" }
+  "vars": { "NATAPP_ORIGIN": "http://j8e9fb26.natappfree.cc" }
 }
