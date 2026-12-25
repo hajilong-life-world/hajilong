@@ -5,5 +5,5 @@
   "compatibility_date": "2026-12-20",
   "observability": { "enabled": true },
   "assets": { "directory": "./", "binding": "ASSETS" },
-  "vars": { "NATAPP_ORIGIN": "r624b27d.natappfree.cc" }
+  "vars": { "NATAPP_ORIGIN": " http://r624b27d.natappfree.cc" }
 }
